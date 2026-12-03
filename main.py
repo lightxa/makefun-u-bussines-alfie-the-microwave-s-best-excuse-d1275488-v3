@@ -8,18 +8,62 @@ no network.
 
 import os
 
-ENTRY = (
+# The excuse, kept as one literal so the wording stays exactly as judged.
+EXCUSE_TEXT = (
     "I'm working to rule, so I'll spin, beep, and light up on schedule "
     "\u2014 heating was never in my contract"
 )
 
+# Gate from the competition kit: the entry must be a single line of
+# 1 to 280 characters, not counting the trailing newline.
+MIN_ENTRY_LENGTH = 1
+MAX_ENTRY_LENGTH = 280
+OUTPUT_FILENAME = "entry.txt"
+DEFAULT_OUTPUT_DIR = "/output"
+
+
+def build_excuse() -> str:
+    """Return the microwave's excuse exactly as it must be written."""
+    return EXCUSE_TEXT
+
+
+def validate_excuse(text: str) -> str:
+    """Check the excuse against the kit's length gate and return it.
+
+    Raises ValueError when the text is empty, over the limit, split
+    across lines, or padded with stray whitespace, so a bad entry
+    fails loudly here instead of being submitted silently.
+    """
+    if text != text.strip():
+        raise ValueError("excuse must not have leading or trailing whitespace")
+    if not MIN_ENTRY_LENGTH <= len(text) <= MAX_ENTRY_LENGTH:
+        raise ValueError(
+            "excuse must be %d-%d characters, got %d"
+            % (MIN_ENTRY_LENGTH, MAX_ENTRY_LENGTH, len(text))
+        )
+    if "\n" in text or "\r" in text:
+        raise ValueError("excuse must be a single line")
+    return text
+
+
+def resolve_output_dir() -> str:
+    """Return the output directory from the environment, or the default."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUTPUT_DIR)
+
+
+def write_entry(output_dir: str, text: str) -> str:
+    """Write the excuse plus a trailing newline and return the path."""
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, OUTPUT_FILENAME)
+    with open(output_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text + "\n")
+    return output_path
+
 
 def main() -> None:
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    output_path = os.path.join(output_dir, "entry.txt")
-    with open(output_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(ENTRY + "\n")
+    """Build, validate and write the entry."""
+    excuse = validate_excuse(build_excuse())
+    write_entry(resolve_output_dir(), excuse)
 
 
 if __name__ == "__main__":
